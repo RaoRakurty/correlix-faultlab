@@ -1,0 +1,21 @@
+{
+  "run_id": "azure-tunnel-down-20260712-003",
+  "cloud": "azure",
+  "app_id": "store",
+  "injection": "stop strongswan on Azure NVA (10.61.2.10) - IPsec seam failure",
+  "expected_root_cause": "ipsec_tunnel_down_azure_seam",
+  "expected_symptoms": [
+    "azure apps unreachable from lab",
+    "azure journeys stop reporting",
+    "seam sm-90375596da2d (VPN) implicated",
+    "AWS side UNAFFECTED (blast-radius bound)"
+  ],
+  "started_at": "2026-07-12T07:59:58Z",
+  "recovered_at": "2026-07-12T08:13:16Z",
+  "observed": {
+    "blast_radius": "Azure unreachable; AWS tunnel stayed ESTABLISHED throughout (seam-bounded)",
+    "watchdog": "lab watchdog retried azure every 20s while peer was down, reconnected automatically on peer recovery",
+    "out_of_band_recovery": "NVA is only reachable THROUGH the tunnel - recovered via az vm run-command (control plane). Same trap exists on AWS (SSM). Documented.",
+    "confound": "AWS auto-stop scheduler fired at 08:00Z mid-drill and stopped both AWS hosts - cost control verified working; schedule moved to 12:00Z"
+  }
+}

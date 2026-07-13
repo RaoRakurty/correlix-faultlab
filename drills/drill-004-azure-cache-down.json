@@ -1,0 +1,21 @@
+{
+  "run_id": "azure-cache-down-20260712-004",
+  "cloud": "azure",
+  "app_id": "store",
+  "injection": "docker stop faultlab-valkey-1 on Azure host (10.61.10.10)",
+  "expected_root_cause": "cache_down",
+  "expected_symptoms": [
+    "azure store readiness 503",
+    "cloud_health signals cloud=azure",
+    "NEW signature sig.ent.cloud.app-dependency-down (not private-connectivity-down)",
+    "AWS unaffected"
+  ],
+  "started_at": "2026-07-12T08:27:23Z",
+  "recovered_at": "2026-07-12T08:29:23Z",
+  "observed": {
+    "signature": "sig.ent.cloud.app-dependency-down conf=1.0 suspected (NEW, added after drill-001 finding)",
+    "affected": "[booking-service, journey, store-api]",
+    "discriminator_works": "earlier tunnel-kill drill still labels private-connectivity-down; cache/db faults now label app-dependency-down",
+    "cross_cloud_isolation": "AWS store stayed 200 throughout"
+  }
+}

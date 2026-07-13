@@ -1,0 +1,44 @@
+{
+  "run_id": "aws-ipsec-tunnel-down-20260712-C5",
+  "layer": "cloud/seam",
+  "cloud": "aws",
+  "injection": "systemctl stop strongswan on AWS NVA i-0e8acbf8493d037f9 (10.60.1.10) \u2014 kills the AWS IPsec tunnel",
+  "expected_root_cause": "ipsec_tunnel_down",
+  "expected_signature": "sig.ent.cloud.ipsec-tunnel-down",
+  "started_at": "2026-07-12T19:44:32Z",
+  "recovered_at": "2026-07-12T19:49:00Z",
+  "finding": "BEFORE this campaign: a raw IPsec tunnel death (IKE/DPD/SA, no cloud config change) produced NO connectivity RCA \u2014 private-connectivity-down REQUIRES a cloud_change, so the outage only surfaced as generic saas-experience-degraded noise. Owner directive: create a signature correlating IPsec (IKE/DPD) status to the apps behind the tunnel.",
+  "built": {
+    "signal_lane": "ipsec_tunnel_status (control_plane) with an INDEPENDENT observer ipsec:<gw> (trust=enterprise), distinct from the cloud API observer",
+    "signature": "sig.ent.cloud.ipsec-tunnel-down (owner=netops, IKE/DPD/rekey/SA first-steps; discriminator hands off to private-connectivity-down when a cloud_change is in-window)",
+    "tests": "3 grounding/independence unit tests + 1 confirmed golden fixture; 521 correlation tests pass",
+    "emitter": "drills/ipsec-tunnel-emitter.sh \u2014 gateway tunnel-state poller -> netops.cloud",
+    "commit": "ce0e07d"
+  },
+  "observed": {
+    "grounds_live": true,
+    "note": "After deploying the new engine the tunnel-down GROUNDS onto sig.ent.cloud.ipsec-tunnel-down within 15s (was dead-lettered as 'unknown cloud kind' before). Two distinct observers attach (ipsec:lab-vpn-edge + cloud API).",
+    "verdict_tier": "suspected (0.5)",
+    "gap_to_confirmed": "The object attached control_plane(2) + passive_flow(310) but ZERO active_probe. The signature needs control_plane + active_probe; the lan-vantage probe_loss never co-grounded."
+  },
+  "remaining_refinements": [
+    "Emitter: drop the broad 10.60.0.0/16 CIDR entity_token (keep only app-host IPs 10.60.10.10 / 10.60.30.10) \u2014 the CIDR over-grounded to 310 NVA flow-log records.",
+    "Grounding: ensure the active_probe (lan-vantage probe_loss to the app IP, token 10.60.10.10) co-grounds with the ipsec_tunnel_status (now sharing 10.60.10.10) so the independent probe witness lifts the verdict to confirmed.",
+    "Path: the RCA spine should render the path DYING at the seam during the outage (the traceroute currently goes stale rather than showing hops-then-missing)."
+  ],
+  "rerun_2026_07_12T2158Z": {
+    "injection": "systemctl stop strongswan on NVA i-0e8acbf8493d037f9 via SSM (owner-approved), 21:58:13Z; recovery 22:24:41Z (tunnel re-established 22:25:55Z by the lab watchdog)",
+    "result": "CONFIRMED \u2014 correlation f24eb47b-f226-563c-a6cb-8b8f806c453a: verdict confirmed, confidence 1.0, plane_count 2 (control_plane ipsec:lab-vpn-edge + active_probe prober/api), 116 signals folded, window closed exactly at recovery",
+    "root_causes_fixed_to_get_here": [
+      "NetOps 697b2ff \u2014 device_tenant.csv written 0600 by the API; Vector + correlation (different uids) got PermissionError, silently swallowed: tenant_for() stamped '' on every fallback signal, so probe witnesses could NEVER co-ground with tenant-global tunnel evidence. The refinement-2 device rows were necessary but not sufficient; this was the deeper blocker.",
+      "NetOps ea90529 \u2014 fatal concurrent-map crash: mergeDevices wrote folded labels into the LIVE cached Labels map under RLock; registering the cloud-host devices created the merge pair that made every Devices() call a writer. Crashed the API mid-drill (21:58:13) and each crash also wiped the manual devices."
+    ],
+    "path_rendering_shipped": "NetOps 2a8031b \u2014 mid-outage the spine served a fresh partial (stale:false, anchors_live_verdict:true) but as a 28-rung ladder of 10.70.245.122 with no seam. BuildSpine now folds identical-answer TTL runs (repeat_count), states the terminal failure on the last responding hop, renders the bound app as missing, and stamps the seam from the path's own last complete observation (inferred, cited). Proven in unit tests against the exact drill shape; live render pending one more owner-approved injection.",
+    "still_open": [
+      "cloud-host-devices.sh must run from cron every 5 min (manual devices are in-memory; any api restart wipes them) \u2014 install pending owner approval.",
+      "pickSpineObservation counts ladder TTLs as completeness: during an outage the 30-hop partial outranks (and post-recovery briefly shadows) shorter healthy views; consider distinct-responding-hop count instead.",
+      "correlation ca91a890 (pre-fix window) closed at suspected 0.5 \u2014 correct for what it could see then."
+    ],
+    "watched_render_2026_07_12T2256Z": "DONE \u2014 third injection (owner-approved) 22:55:45Z, recovered 23:11:15Z. Case P-21FE9B CONFIRMED again on the new code; RCA canvas watched live: client -> 172.18.0.1 -> 10.70.245.122 ['Tunnel start', 'answered 29 probes in a row', seam sm-f36b592d4e76 via endpoint rule] -> application (no response), Broken badge, 3 honest evidence branches. Endpoint-rule seam hint (NetOps 5674930) shipped mid-drill: a co-located vantage never sees its own edge as a hop when healthy, so rule (a) missed; rule (b) = path's proven seam (history) + terminal address is that seam's inventory endpoint."
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "run_id": "aws-db-down-20260712-001",
+  "cloud": "aws",
+  "app_id": "store",
+  "injection": "docker stop faultlab-postgres-1 on data-host (10.60.30.10)",
+  "expected_root_cause": "postgres_down",
+  "affected_services": [
+    "store-api",
+    "report-api",
+    "report-worker",
+    "inventory-service",
+    "booking-service"
+  ],
+  "expected_symptoms": [
+    "journey_failed store+report+booking",
+    "http_503 ready",
+    "cloud_health crit signals"
+  ],
+  "started_at": "2026-07-12T07:42:24Z",
+  "recovered_at": "2026-07-12T07:45:43Z",
+  "observed": {
+    "cloud_health_signals": "journey crit + store-api/booking-service high within 15s",
+    "correlation_object": "sig.ent.cloud.private-connectivity-down conf=0.5 suspected, affected=[booking-service,journey,store-api] @07:42:38",
+    "verdict_note": "suspected (single cloud vantage) per independence gate - correct"
+  }
+}

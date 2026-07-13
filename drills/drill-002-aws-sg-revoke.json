@@ -1,0 +1,19 @@
+{
+  "run_id": "aws-sg-revoke-20260712-002",
+  "cloud": "aws",
+  "app_id": "store",
+  "injection": "revoke data-SG 5432 ingress from app-SG (sg-0f2623ad89c3785b7)",
+  "expected_root_cause": "security_group_denies_db_port",
+  "expected_symptoms": [
+    "cloud_change RevokeSecurityGroupIngress",
+    "cloud_flow_log REJECT eni data-host 5432",
+    "journey_failed"
+  ],
+  "started_at": "2026-07-12T07:46:43Z",
+  "recovered_at": "2026-07-12T07:59:31Z",
+  "observed": {
+    "cloud_change": "RevokeSecurityGroupIngress via CloudTrail (delivery lag ~10 min)",
+    "correlation_object": "sig.ent.cloud.private-connectivity-down objects correlate sg-043e50b6c1a1430ec WITH apps [booking-service, journey, store-api]",
+    "note": "SG resource id and the failing apps landed in the SAME correlation object - config change tied to telemetry onset"
+  }
+}
